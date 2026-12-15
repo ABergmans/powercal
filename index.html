@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f1b2d">
+    <title>Professionele Power Connector Calculator - Arno Bergmans</title>
+    <style>
+        :root {
+            --bg: #eef1f5;
+            --surface: #ffffff;
+            --ink: #0f1b2d;
+            --ink-soft: #5b6b80;
+            --line: #e1e6ed;
+            --brand: #1d6fd6;
+            --brand-dark: #0f1b2d;
+            --green: #12a150;
+            --amber: #e08a00;
+            --red: #d93a2f;
+            --radius: 16px;
+            --shadow: 0 1px 2px rgba(15, 27, 45, .06), 0 8px 24px rgba(15, 27, 45, .08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        html { -webkit-text-size-adjust: 100%; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background:
+                radial-gradient(1200px 500px at 50% -200px, #1d3a63 0%, rgba(29, 58, 99, 0) 70%),
+                var(--bg);
+            color: var(--ink);
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 24px 20px;
+            padding-left: max(20px, env(safe-area-inset-left));
+            padding-right: max(20px, env(safe-area-inset-right));
+            padding-bottom: max(24px, env(safe-area-inset-bottom));
+            line-height: 1.45;
+        }
+
+        /* ---------- Zwevend rond logo ---------- */
+        .floating-logo {
+            position: fixed;
+            top: max(16px, env(safe-area-inset-top));
+            left: max(16px, env(safe-area-inset-left));
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 9999;
+            border: 3px solid #fff;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+            object-fit: cover;
+            background: #fff;
+            transition: all .5s cubic-bezier(.4, 0, .2, 1);
+        }
+        .floating-logo:hover { transform: scale(1.05); }
+        .floating-logo.fullscreen {
+            top: 0; left: 0;
+            width: 100vw; height: 100vh; height: 100dvh;
+            border-radius: 0; border: none; box-shadow: none;
+            background-color: rgba(0, 0, 0, .92);
+            object-fit: contain;
+            padding: 20px;
+            transform: none;
+            cursor: zoom-out;
+        }
+
+        /* ---------- Container ---------- */
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+            background: var(--surface);
+            border-radius: 24px;
+            box-shadow: 0 24px 60px rgba(8, 18, 35, .30);
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #14253f 0%, #0f1b2d 60%, #16365f 100%);
+            color: #fff;
+            padding: 28px 36px 30px;
+            position: relative;
+        }
+        .header-top {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 14px;
+            min-height: 36px;
+        }
+        .header-logo {
+            background: #fff;
+            border-radius: 10px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+        }
+        .header-logo img { height: 26px; width: auto; display: block; }
+
+        .header h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            margin-bottom: 6px;
+        }
+        .header p { font-size: 1rem; color: rgba(255, 255, 255, .72); }
+
+        .main-content { padding: 32px 36px 36px; }
+
+        /* ---------- Invoer ---------- */
+        .calculator-section { }
+        .section-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 18px;
+            letter-spacing: -.01em;
+        }
+
+        .segmented {
+            display: flex;
+            background: #eef1f5;
+            border-radius: 12px;
+            padding: 4px;
+            max-width: 480px;
+            margin: 0 auto 26px;
+        }
+        .segmented label {
+            flex: 1;
+            margin: 0;
+            cursor: pointer;
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 15px;
+            display: block;
+        }
+        .segmented input {
+            position: absolute;
+            opacity: 0;
+            width: 1px; height: 1px;
+            pointer-events: none;
+        }
+        .segmented span {
+            display: block;
+            text-align: center;
+            padding: 12px 10px;
+            border-radius: 9px;
+            font-weight: 600;
+            color: var(--ink-soft);
+            transition: all .2s ease;
+            min-height: 44px;
+        }
+        .segmented input:checked + span {
+            background: #fff;
+            color: var(--ink);
+            box-shadow: 0 1px 3px rgba(15, 27, 45, .18);
+        }
+        .segmented input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px 20px;
+            margin-bottom: 26px;
+        }
+
+        .form-group { min-width: 0; }
+
+        .form-group > label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: 600;
+            color: var(--ink-soft);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            min-height: 52px;
+            padding: 13px 16px;
+            border: 1.5px solid var(--line);
+            border-radius: 12px;
+            font-size: 16px; /* voorkomt inzoomen op iOS */
+            font-family: inherit;
+            color: var(--ink);
+            background: #f8fafc;
+            transition: border-color .2s, box-shadow .2s, background .2s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        select {
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1l6 6 6-6' fill='none' stroke='%235b6b80' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 42px;
+        }
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: var(--brand);
+            background-color: #fff;
+            box-shadow: 0 0 0 4px rgba(29, 111, 214, .14);
+        }
+        select:disabled { opacity: .6; }
+
+        .calculate-btn {
+            display: block;
+            width: 100%;
+            max-width: 460px;
+            margin: 0 auto;
+            min-height: 56px;
+            padding: 16px 28px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #2480ec 0%, #1d6fd6 50%, #1659ad 100%);
+            color: #fff;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: .02em;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(29, 111, 214, .35);
+            transition: transform .15s ease, box-shadow .15s ease;
+            -webkit-appearance: none;
+        }
+        .calculate-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(29, 111, 214, .42); }
+        .calculate-btn:active { transform: translateY(0); }
+
+        /* ---------- Resultaat ---------- */
+        .result-section { display: none; animation: slideIn .45s ease; }
+        .result-section.show { display: block; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .result-card {
+            background: #f6f8fb;
+            border: 1px solid var(--line);
+            padding: 16px 18px;
+            border-radius: 14px;
+            min-width: 0;
+        }
+        .result-card h3 {
+            color: var(--ink-soft);
+            margin-bottom: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .09em;
+        }
+        .result-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--ink);
+            letter-spacing: -.01em;
+            overflow-wrap: anywhere;
+        }
+
+        .recommendation-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .connector-recommendation,
+        .cable-recommendation {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-left: 6px solid var(--green);
+            padding: 20px 22px;
+            border-radius: 14px;
+            box-shadow: var(--shadow);
+        }
+        .cable-recommendation { border-left-color: var(--amber); }
+
+        .recommendation-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .09em;
+            color: var(--ink-soft);
+            margin-bottom: 8px;
+        }
+        .recommendation-value {
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            line-height: 1.25;
+            margin-bottom: 8px;
+        }
+        .connector-recommendation .recommendation-value { color: var(--green); }
+        .cable-recommendation .recommendation-value { color: var(--amber); }
+        #connectorDetails, #cableDetails { color: var(--ink-soft); font-size: .95rem; }
+
+        .warning {
+            background: #fdecea;
+            color: #9b231a;
+            border: 1px solid #f5c2bd;
+            border-left: 6px solid var(--red);
+            font-weight: 600;
+            padding: 16px 20px;
+            border-radius: 12px;
+            margin: 18px 0 0;
+        }
+
+        .info-box {
+            background: #f1f6fd;
+            padding: 16px 20px;
+            border-radius: 12px;
+            border-left: 5px solid var(--brand);
+            margin: 0 0 6px;
+            font-size: .95rem;
+            overflow-wrap: anywhere;
+        }
+
+        .new-calculation-btn {
+            display: block;
+            width: 100%;
+            max-width: 320px;
+            margin: 22px auto 0;
+            min-height: 52px;
+            padding: 14px 26px;
+            background: #fff;
+            color: var(--ink);
+            border: 1.5px solid var(--line);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .2s, border-color .2s;
+            -webkit-appearance: none;
+        }
+        .new-calculation-btn:hover { background: #f6f8fb; border-color: #c8d1dc; }
+
+        .footer {
+            background: #0f1b2d;
+            color: rgba(255, 255, 255, .6);
+            text-align: center;
+            padding: 18px 20px;
+            padding-bottom: max(18px, env(safe-area-inset-bottom));
+            font-size: 13px;
+            letter-spacing: .04em;
+        }
+
+        /* ---------- Responsive ---------- */
+        @media (min-width: 1024px) {
+            .form-grid { grid-template-columns: repeat(4, 1fr); }
+            .recommendation-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        /* Ruimte voor het zwevende logo op kleinere schermen */
+        @media (max-width: 1180px) {
+            body { padding-top: 108px; }
+        }
+
+        @media (min-width: 768px) and (max-width: 1023px) {
+            .recommendation-grid { grid-template-columns: 1fr 1fr; }
+            .result-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 767px) {
+            body { padding: 84px 12px 20px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+            .floating-logo { width: 56px; height: 56px; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
+            .container { border-radius: 20px; }
+            .header { padding: 20px 20px 24px; }
+            .header-top { justify-content: center; margin-bottom: 12px; }
+            .header-logo img { height: 22px; }
+            .header h1 { font-size: 1.55rem; line-height: 1.2; text-align: center; }
+            .header p { font-size: .95rem; text-align: center; }
+            .main-content { padding: 22px 16px 26px; }
+            .form-grid { grid-template-columns: 1fr; gap: 16px; }
+            .result-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .result-card { padding: 14px; }
+            .result-value { font-size: 1.1rem; }
+            .recommendation-value { font-size: 1.3rem; }
+            .segmented span { padding: 12px 6px; font-size: 14px; }
+        }
+
+        @media (max-width: 380px) {
+            .result-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { animation: none !important; transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <img src="https://i.imgur.com/YPM7wa3.png"
+         alt="Logo"
+         id="stickyLogo"
+         class="floating-logo"
+         onclick="toggleFullscreen(this)">
+
+    <div class="container">
+        <div class="header">
+            <div class="header-top">
+                <div class="header-logo">
+                    <img src="https://bouter.nl/wp-content/themes/bouter/assets/images/bouter-logo-no-slogan.svg" alt="Bouter Logo">
+                </div>
+            </div>
+            <h1>⚡ Plug & Play Connector Calculator</h1>
+            <p>Bereken amperage en krijg stekker- & kabeladvies</p>
+        </div>
+
+        <div class="main-content">
+            <div id="calculatorSection" class="calculator-section">
+                <h2 class="section-title">Bereken Amperage, Stekker & Kabel</h2>
+
+                <div class="segmented">
+                    <label>
+                        <input type="radio" name="calculationType" value="fromWattage" checked onchange="toggleCalculationType()">
+                        <span>Vanaf Wattage</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="calculationType" value="fromAmperage" onchange="toggleCalculationType()">
+                        <span>Vanaf Amperage</span>
+                    </label>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group" id="wattageGroup">
+                        <label for="wattage">Vermogen (W)</label>
+                        <input type="number" id="wattage" placeholder="Bijv. 7500" min="1" step="1" inputmode="decimal" required>
+                    </div>
+
+                    <div class="form-group" id="amperageGroup" style="display: none;">
+                        <label for="amperageInput">Amperage (A)</label>
+                        <input type="number" id="amperageInput" placeholder="Bijv. 32" min="0.1" step="0.1" inputmode="decimal">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="voltage">Spanning (V)</label>
+                        <select id="voltage" required>
+                            <option value="">Selecteer spanning</option>
+                            <option value="230">230V</option>
+                            <option value="254">254V (Scheepvaart)</option>
+                            <option value="400">400V</option>
+                            <option value="440">440V (Scheepvaart)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phases">Aantal Fasen</label>
+                        <select id="phases" required>
+                            <option value="">Selecteer fasen</option>
+                            <option value="1">1-fase</option>
+                            <option value="3">3-fase</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="neutralGroup">
+                        <label for="neutral">Neutraal (N)</label>
+                        <select id="neutral" required>
+                            <option value="">Selecteer optie</option>
+                            <option value="yes">Ja, met Neutraal</option>
+                            <option value="no">Nee, zonder Neutraal</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="calculate-btn" id="calculateBtn" onclick="calculateConnector()">🔍 Bereken Stekker & Kabel</button>
+            </div>
+
+            <div id="resultSection" class="result-section">
+                <h2 class="section-title">📊 Berekening & Advies</h2>
+
+                <div class="result-grid">
+                    <div class="result-card">
+                        <h3>Berekend Amperage</h3>
+                        <div class="result-value" id="amperage">-</div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Totaal Vermogen</h3>
+                        <div class="result-value" id="totalPower">-</div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Configuratie</h3>
+                        <div class="result-value" id="configuration">-</div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Neutraal</h3>
+                        <div class="result-value" id="neutralStatus">-</div>
+                    </div>
+                </div>
+
+                <div class="recommendation-grid">
+                    <div class="connector-recommendation" id="connectorRecommendation">
+                        <h3 class="recommendation-title">🔌 Aanbevolen Stekker</h3>
+                        <div class="recommendation-value" id="connectorType">-</div>
+                        <div id="connectorDetails">-</div>
+                    </div>
+
+                    <div class="cable-recommendation" id="cableRecommendation">
+                        <h3 class="recommendation-title">🔧 Aanbevolen Kabel</h3>
+                        <div class="recommendation-value" id="cableType">-</div>
+                        <div id="cableDetails">-</div>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <strong>Berekening:</strong> <span id="calculationFormula">-</span>
+                </div>
+
+                <button class="new-calculation-btn" onclick="newCalculation()">Nieuwe Berekening</button>
+            </div>
+        </div>
+
+        <div class="footer">
+            © Arno Bergmans - Professionele Power Connector Calculator
+        </div>
+    </div>
+
+    <script>
+        // FUNCTIE VOOR HET IN/UITZOOMEN
+        function toggleFullscreen(element) {
+            element.classList.toggle('fullscreen');
+        }
+
+        function toggleCalculationType() {
+            const calculationType = document.querySelector('input[name="calculationType"]:checked').value;
+            const wattageGroup = document.getElementById('wattageGroup');
+            const amperageGroup = document.getElementById('amperageGroup');
+            const wattageInput = document.getElementById('wattage');
+            const amperageInput = document.getElementById('amperageInput');
+            const calculateBtn = document.getElementById('calculateBtn');
+            
+            if (calculationType === 'fromWattage') {
+                wattageGroup.style.display = 'block';
+                amperageGroup.style.display = 'none';
+                wattageInput.required = true;
+                amperageInput.required = false;
+                amperageInput.value = '';
+                calculateBtn.textContent = '🔍 Bereken Stekker & Kabel';
+            } else {
+                wattageGroup.style.display = 'none';
+                amperageGroup.style.display = 'block';
+                wattageInput.required = false;
+                amperageInput.required = true;
+                wattageInput.value = '';
+                calculateBtn.textContent = '🔍 Bereken Wattage, Stekker & Kabel';
+            }
+        }
+        
+        function calculateConnector() {
+            const calculationType = document.querySelector('input[name="calculationType"]:checked').value;
+            let wattage, amperage;
+            const voltage = parseFloat(document.getElementById('voltage').value);
+            const phases = parseInt(document.getElementById('phases').value);
+            let hasNeutral = document.getElementById('neutral').value === 'yes';
+
+            if (voltage === 230) {
+                hasNeutral = true;
+            }
+
+            if (!voltage || !phases || (voltage !== 230 && document.getElementById('neutral').value === '')) {
+                alert('Vul alle velden in!');
+                return;
+            }
+
+            let calculationFormula;
+            
+            if (calculationType === 'fromWattage') {
+                wattage = parseFloat(document.getElementById('wattage').value);
+                if (!wattage) {
+                    alert('Vul het vermogen in!');
+                    return;
+                }
+                
+                if (phases === 1) {
+                    amperage = wattage / voltage;
+                    calculationFormula = `${wattage}W ÷ ${voltage}V = ${amperage.toFixed(2)}A`;
+                } else {
+                    amperage = wattage / (Math.sqrt(3) * voltage);
+                    calculationFormula = `${wattage}W ÷ (√3 × ${voltage}V) = ${wattage}W ÷ ${(Math.sqrt(3) * voltage).toFixed(1)}V = ${amperage.toFixed(2)}A per fase`;
+                }
+            } else {
+                amperage = parseFloat(document.getElementById('amperageInput').value);
+                if (!amperage) {
+                    alert('Vul het amperage in!');
+                    return;
+                }
+                
+                if (phases === 1) {
+                    wattage = amperage * voltage;
+                    calculationFormula = `${amperage}A × ${voltage}V = ${wattage.toFixed(0)}W`;
+                } else {
+                    wattage = amperage * Math.sqrt(3) * voltage;
+                    calculationFormula = `${amperage}A × √3 × ${voltage}V = ${amperage}A × ${(Math.sqrt(3) * voltage).toFixed(1)}V = ${wattage.toFixed(0)}W`;
+                }
+            }
+
+            let connectorType = '';
+            let connectorDetails = '';
+            let cableType = '';
+            let cableDetails = '';
+            let warning = '';
+
+            const isMaritimeVoltage = (voltage === 254 || voltage === 440);
+
+            if (phases === 1) {
+                if (amperage <= 16) {
+                    if (isMaritimeVoltage) {
+                        connectorType = `${voltage}V Scheepvaart Stekker (16A)`;
+                        connectorDetails = `Speciale ${voltage}V connector voor scheepvaart toepassingen`;
+                    } else {
+                        connectorType = '230V Rubber Stekker (16A) of 16A CEE 3-polig';
+                        connectorDetails = 'Standaard rubber stekker voor 1-fase gebruik. Alternatief: 16A CEE 3-polige connector voor professioneel gebruik';
+                    }
+                    
+                    if (amperage <= 10) {
+                        cableType = '3 x 1,5 mm²';
+                        cableDetails = '3-aderige kabel (L, N, PE) - geschikt tot 10A';
+                    } else {
+                        cableType = '3 x 2,5 mm²';
+                        cableDetails = '3-aderige kabel (L, N, PE) - geschikt tot 16A';
+                    }
+                } else if (amperage <= 32) {
+                    connectorType = 'CEE 32A Blauw (1-fase)';
+                    if (voltage === 230) {
+                        connectorDetails = '32A CEE connector voor zwaarder 1-fase gebruik (Dit is niet gebruikelijk in Nederland. Check de dikte van de voedingskabel en automaat in de meterkast!)';
+                    } else {
+                        connectorDetails = '32A CEE connector voor zwaarder 1-fase gebruik';
+                    }
+                    cableType = '3 x 4 mm²';
+                    cableDetails = '3-aderige kabel (L, N, PE) - geschikt tot 32A';
+                } else {
+                    connectorType = 'Speciale 1-fase connector vereist';
+                    connectorDetails = 'Amperage te hoog voor standaard 1-fase connectoren';
+                    cableType = '3 x 6 mm² of hoger';
+                    cableDetails = 'Raadpleeg een elektricien voor kabel >32A';
+                    warning = 'Amperage te hoog voor standaard 1-fase connectoren!';
+                }
+            } else {
+                if (amperage <= 16) {
+                    if (hasNeutral) {
+                        connectorType = '16A Perilex (5-polig) of CEE 16A Rood (5-polig)';
+                        connectorDetails = '16A Perilex connector of CEE 3-fase met neutraal (L1, L2, L3, N, PE) - beide kunnen hetzelfde amperage aan';
+                        cableType = '5 x 2,5 mm²';
+                        cableDetails = '5-aderige kabel (L1, L2, L3, N, PE) - geschikt tot 16A';
+                    } else {
+                        connectorType = 'CEE 16A Rood (4-polig)';
+                        connectorDetails = '16A CEE 3-fase zonder neutraal (L1, L2, L3, PE)';
+                        cableType = '4 x 2,5 mm²';
+                        cableDetails = '4-aderige kabel (L1, L2, L3, PE) - geschikt tot 16A';
+                    }
+                } else if (amperage > 16 && amperage <= 24.9) {
+                    if (voltage === 400 || voltage === 440) {
+                        if (hasNeutral) {
+                            connectorType = 'Perilex 25A (5-polig) of CEE 32A Rood (5-polig)';
+                            connectorDetails = '25A Perilex connector - Nederlandse standaard voor 3-fase tussen 16,1A en 24,9A. Alternatief: CEE 32A Rood 5-polig (meer robuust voor industrieel gebruik)';
+                            cableType = '5 x 4 mm²';
+                            cableDetails = '5-aderige kabel (L1, L2, L3, N, PE) - geschikt tot 25A';
+                        } else {
+                            connectorType = 'Perilex 25A of CEE 32A Rood (4-polig)';
+                            connectorDetails = '25A Perilex connector - Nederlandse standaard. Alternatief: CEE 32A Rood 4-polig (zonder neutraal)';
+                            cableType = '4 x 4 mm²';
+                            cableDetails = '4-aderige kabel (L1, L2, L3, PE) - geschikt tot 25A';
+                        }
+                    } else {
+                        if (hasNeutral) {
+                            connectorType = 'Perilex 25A (5-polig) of CEE 32A Rood (5-polig)';
+                            connectorDetails = '25A Perilex connector - Nederlandse standaard voor 3-fase. Alternatief: CEE 32A Rood 5-polig (meer robuust voor industrieel gebruik)';
+                            cableType = '5 x 4 mm²';
+                            cableDetails = '5-aderige kabel (L1, L2, L3, N, PE) - geschikt tot 25A';
+                        } else {
+                            connectorType = 'Perilex 25A of CEE 32A Rood (4-polig)';
+                            connectorDetails = '25A Perilex connector - Nederlandse standaard. Alternatief: CEE 32A Rood 4-polig (zonder neutraal)';
+                            cableType = '4 x 4 mm²';
+                            cableDetails = '4-aderige kabel (L1, L2, L3, PE) - geschikt tot 25A';
+                        }
+                    }
+                } else if (amperage > 24.9 && amperage <= 32) {
+                    connectorType = 'CEE 32A Rood (C-Form)';
+                    connectorDetails = '32A CEE 3-fase C-Form connector voor industrieel gebruik boven 24,9A';
+                    if (hasNeutral) {
+                        cableType = '5 x 6 mm²';
+                        cableDetails = '5-aderige kabel (L1, L2, L3, N, PE) - geschikt tot 32A';
+                    } else {
+                        cableType = '4 x 6 mm²';
+                        cableDetails = '4-aderige kabel (L1, L2, L3, PE) - geschikt tot 32A';
+                    }
+                } else if (amperage > 32 && amperage <= 63) {
+                    connectorType = 'CEE 63A Rood (C-Form)';
+                    connectorDetails = '63A CEE 3-fase C-Form connector voor zware industriële toepassingen boven 32A';
+                    if (hasNeutral) {
+                        cableType = '5 x 10 mm²';
+                        cableDetails = '5-aderige kabel (L1, L2, L3, N, PE) - geschikt tot 63A';
+                    } else {
+                        cableType = '4 x 10 mm²';
+                        cableDetails = '4-aderige kabel (L1, L2, L3, PE) - geschikt tot 63A';
+                    }
+                } else {
+                    connectorType = 'Speciale Industriële Connector';
+                    connectorDetails = 'Amperage te hoog voor standaard connectoren';
+                    cableType = 'Kabel > 10 mm²';
+                    cableDetails = 'Raadpleeg een elektricien voor connectoren >63A';
+                    warning = 'Raadpleeg een elektricien voor connectoren >63A';
+                }
+            }
+
+            if (isMaritimeVoltage) {
+                connectorDetails += ` - Geschikt voor ${voltage}V scheepvaart systemen`;
+                cableDetails += ' - Gebruik scheepvaart gecertificeerde kabel';
+            }
+
+            const existingWarnings = document.querySelectorAll('.warning');
+            existingWarnings.forEach(warning => warning.remove());
+
+            const elements = {
+                'amperage': amperage.toFixed(2) + ' A',
+                'totalPower': Math.round(wattage) + ' W',
+                'configuration': `${voltage}V / ${phases}-fase`,
+                'neutralStatus': hasNeutral ? 'Ja' : 'Nee',
+                'connectorType': connectorType,
+                'connectorDetails': connectorDetails,
+                'cableType': cableType,
+                'cableDetails': cableDetails,
+                'calculationFormula': calculationFormula
+            };
+
+            Object.keys(elements).forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.textContent = elements[id];
+                }
+            });
+
+            if (warning) {
+                const warningDiv = document.createElement('div');
+                warningDiv.className = 'warning';
+                warningDiv.textContent = warning;
+                const resultSection = document.getElementById('resultSection');
+                if (resultSection) {
+                    resultSection.appendChild(warningDiv);
+                }
+            }
+
+            const calculatorSection = document.getElementById('calculatorSection');
+            const resultSection = document.getElementById('resultSection');
+            
+            if (calculatorSection) calculatorSection.style.display = 'none';
+            if (resultSection) resultSection.classList.add('show');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function newCalculation() {
+            const formFields = ['wattage', 'voltage', 'phases', 'neutral', 'amperageInput'];
+            formFields.forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (field) {
+                    field.value = '';
+                }
+            });
+            
+            // Reset naar "Bereken vanaf Wattage"
+            document.querySelector('input[name="calculationType"][value="fromWattage"]').checked = true;
+            toggleCalculationType();
+            
+            const neutralGroup = document.getElementById('neutralGroup');
+            const neutralSelect = document.getElementById('neutral');
+            if (neutralGroup && neutralSelect) {
+                neutralSelect.disabled = false;
+                neutralGroup.style.opacity = '1';
+            }
+            
+            const warnings = document.querySelectorAll('.warning');
+            warnings.forEach(warning => warning.remove());
+            
+            const calculatorSection = document.getElementById('calculatorSection');
+            const resultSection = document.getElementById('resultSection');
+            
+            if (calculatorSection) calculatorSection.style.display = 'block';
+            if (resultSection) resultSection.classList.remove('show');
+            
+            // Scroll naar de top van de pagina (vooral voor mobiel)
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const voltageElement = document.getElementById('voltage');
+            const neutralGroup = document.getElementById('neutralGroup');
+            const neutralSelect = document.getElementById('neutral');
+            
+            if (voltageElement) {
+                voltageElement.addEventListener('change', function() {
+                    const voltage = parseFloat(this.value);
+                    const phasesSelect = document.getElementById('phases');
+                    
+                    if (phasesSelect) {
+                        if (voltage === 230 || voltage === 254) {
+                        } else if (voltage === 400 || voltage === 440) {
+                            phasesSelect.value = '3';
+                        }
+                    }
+                    
+                    if (voltage === 230) {
+                        if (neutralSelect && neutralGroup) {
+                            neutralSelect.value = 'yes';
+                            neutralSelect.disabled = true;
+                            neutralGroup.style.opacity = '0.6';
+                        }
+                    } else {
+                        if (neutralSelect && neutralGroup) {
+                            neutralSelect.disabled = false;
+                            neutralGroup.style.opacity = '1';
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
